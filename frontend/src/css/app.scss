@@ -1,0 +1,19 @@
+// App-wide styles. Kept minimal - most visual work happens per-component
+// via Quasar's own utility classes rather than global CSS.
+
+.register-description {
+  font-size: 0.8em;
+  color: rgba(0, 0, 0, 0.6);
+  .body--dark & {
+    color: rgba(255, 255, 255, 0.6);
+  }
+}
+
+// Outline around every option of a q-btn-toggle (the unselected one otherwise looks like plain text, not
+// clickable). Add class="toggle-bordered" to the toggle.
+.toggle-bordered .q-btn {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+.toggle-bordered .q-btn + .q-btn {
+  margin-left: -1px;
+}

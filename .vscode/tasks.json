@@ -1,0 +1,229 @@
+{
+  "version": "2.0.0",
+  "windows": {
+    "options": {
+      "shell": {
+        "executable": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-Command"
+        ]
+      }
+    }
+  },
+  "tasks": [
+    {
+      "label": "FPGA: Build (pick build and step)",
+      "type": "shell",
+      "command": "& '${workspaceFolder}/RedPitaya-FPGA/prj/rptile2/tools/vivado_task.ps1' -Build ${input:buildName} -Mode ${input:buildStep}",
+      "options": {
+        "cwd": "${workspaceFolder}/RedPitaya-FPGA/prj/rptile2"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": [],
+      "group": "build"
+    },
+    {
+      "label": "FPGA: Status (Vivado running? what exists of the build?)",
+      "type": "shell",
+      "command": "& '${workspaceFolder}/RedPitaya-FPGA/prj/rptile2/tools/vivado_task.ps1' -Mode status -Build ${input:buildName}",
+      "options": {
+        "cwd": "${workspaceFolder}/RedPitaya-FPGA/prj/rptile2"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "FPGA: Package IP (pick IP)",
+      "type": "shell",
+      "command": "& '${workspaceFolder}/RedPitaya-FPGA/prj/rptile2/tools/vivado_task.ps1' -Mode ip -Ip ${input:ipName}",
+      "options": {
+        "cwd": "${workspaceFolder}/RedPitaya-FPGA/prj/rptile2"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Tests: Run xsim testbenches (pick group)",
+      "type": "shell",
+      "command": "& '${workspaceFolder}/RedPitaya-FPGA/prj/rptile2/tools/run_tests.ps1' -Group ${input:testGroup}",
+      "options": {
+        "cwd": "${workspaceFolder}/RedPitaya-FPGA/prj/rptile2"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "Board Service: Dev pipeline (pick build: regmap_gen, sync dev build, register classes)",
+      "type": "shell",
+      "command": "python '${workspaceFolder}/RedPitaya-FPGA/prj/rptile2/tools/regmap_gen.py' --all; if ($LASTEXITCODE -ne 0) { throw 'regmap_gen failed' }; python '${workspaceFolder}/RedPitaya-FPGA/prj/rptile2/tools/package_build.py' --build ${input:buildName} --dev '${workspaceFolder}/board-service/build'; if ($LASTEXITCODE -ne 0) { throw 'package_build --dev failed' }; python tools/gen_registers.py",
+      "options": {
+        "cwd": "${workspaceFolder}/board-service"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Board Service: Dev server (uvicorn --reload)",
+      "type": "shell",
+      "command": "python -m uvicorn main:app --reload",
+      "options": {
+        "cwd": "${workspaceFolder}/board-service"
+      },
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Board Service: Dev server (mock hardware, no board needed)",
+      "type": "shell",
+      "command": "$env:RPTILE2_MOCK_HW = '1'; python -m uvicorn main:app --reload",
+      "options": {
+        "cwd": "${workspaceFolder}/board-service"
+      },
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Dev server (npm run dev)",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/frontend"
+      },
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Build & stage to board-service/static",
+      "type": "shell",
+      "command": "& '${workspaceFolder}/frontend/build_and_stage.ps1'",
+      "options": {
+        "cwd": "${workspaceFolder}/frontend"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Installer: Launch installer.py",
+      "type": "shell",
+      "command": "python installer.py",
+      "options": {
+        "cwd": "${workspaceFolder}/installer"
+      },
+      "isBackground": true,
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "buildName",
+      "type": "pickString",
+      "description": "Build (folder under RedPitaya-FPGA/prj/rptile2/builds/ with a manifest.toml)",
+      "options": [
+        "cold_damping",
+        "iqd_pid"
+      ],
+      "default": "cold_damping"
+    },
+    {
+      "id": "buildStep",
+      "type": "pickString",
+      "description": "What to run (every Vivado step starts from scratch, so impl includes synth, bitstream includes impl)",
+      "options": [
+        { "label": "all        - bitstream + dtbo + package", "value": "all" },
+        { "label": "bitstream  - synth + impl + bitstream (.bit/.bin/.xsa)", "value": "bitstream" },
+        { "label": "finish     - dtbo + package, from the last bitstream (no Vivado)", "value": "finish" },
+        { "label": "impl       - synth + impl, no bitstream", "value": "impl" },
+        { "label": "synth      - synthesis only", "value": "synth" },
+        { "label": "bd         - block design check only (fast)", "value": "bd" },
+        { "label": "dtbo       - device-tree overlay only (xsct), from the last .xsa", "value": "dtbo" },
+        { "label": "package    - build package only, from the last .bin + .dtbo", "value": "package" },
+        { "label": "report     - timing paths of the last implementation (opens the routed checkpoint, ~2 min)", "value": "report" }
+      ],
+      "default": "all"
+    },
+    {
+      "id": "ipName",
+      "type": "pickString",
+      "description": "IP to re-package (only needed after its ports or file list changed)",
+      "options": [
+        "rp_oscilloscope",
+        "rp_filter",
+        "rp_router",
+        "rp_pid",
+        "rp_iqd",
+        "rp_lin",
+        "rp_damper",
+        "rp_io",
+        "rp_asg2",
+        "rp_housekeeping"
+      ],
+      "default": "rp_oscilloscope"
+    },
+    {
+      "id": "testGroup",
+      "type": "pickString",
+      "description": "Testbench group (the module whose RTL changed; all = every testbench, about 4 min)",
+      "options": [
+        "all",
+        "router",
+        "tile_rst",
+        "housekeeping",
+        "filter",
+        "io",
+        "lin",
+        "damper",
+        "iqd",
+        "pid",
+        "asg2",
+        "oscilloscope"
+      ],
+      "default": "all"
+    }
+  ]
+}

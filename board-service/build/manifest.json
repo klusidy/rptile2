@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "build": {
+    "id": "cold_damping",
+    "title": "Cold damping",
+    "version": "0.2.0",
+    "description": "Linearizer (small tile) and damper (large tile) in its two tiles: cold damping of a levitated particle."
+  },
+  "floorplan": {
+    "use_tiles": true
+  },
+  "modules": [
+    {
+      "name": "housekeeping",
+      "api": "housekeeping",
+      "window": 0,
+      "region": "common",
+      "module_id": 1,
+      "version": "0.3.0"
+    },
+    {
+      "name": "oscilloscope",
+      "api": "scope",
+      "window": 1,
+      "region": "common",
+      "module_id": 2,
+      "version": "0.5.0"
+    },
+    {
+      "name": "asg2",
+      "api": "asg2",
+      "window": 2,
+      "region": "common",
+      "module_id": 12,
+      "version": "0.2.0"
+    },
+    {
+      "name": "router",
+      "window": 3,
+      "region": "common",
+      "module_id": 4,
+      "version": "0.15.0"
+    },
+    {
+      "name": "io",
+      "api": "io",
+      "window": 6,
+      "region": "common",
+      "module_id": 3,
+      "version": "0.2.0"
+    },
+    {
+      "name": "filter",
+      "api": "filter",
+      "window": 7,
+      "region": "common",
+      "module_id": 5,
+      "version": "0.4.0"
+    },
+    {
+      "name": "lin",
+      "ip": "rp_lin",
+      "api": "lin",
+      "window": 8,
+      "region": "small",
+      "label": "Linearizer",
+      "sublabel": "QPD Correction",
+      "module_id": 14,
+      "version": "0.3.0"
+    },
+    {
+      "name": "damper",
+      "ip": "rp_damper",
+      "api": "damper",
+      "window": 9,
+      "region": "large",
+      "label": "Damper",
+      "sublabel": "Cold Damping",
+      "module_id": 15,
+      "version": "0.2.0"
+    }
+  ],
+  "router": {
+    "blocks": [
+      {
+        "id": "lin",
+        "title": "Linearizer",
+        "module": "lin",
+        "region": "small",
+        "inputs": [
+          {
+            "port": "sel_small_in0",
+            "label": "x"
+          },
+          {
+            "port": "sel_small_in1",
+            "label": "y"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "small_out0",
+            "label": "x lin",
+            "caption": "Linearizer x"
+          },
+          {
+            "port": "small_out1",
+            "label": "y lin",
+            "caption": "Linearizer y"
+          }
+        ]
+      },
+      {
+        "id": "damper",
+        "title": "Damper",
+        "module": "damper",
+        "region": "large",
+        "inputs": [
+          {
+            "port": "sel_large_in0",
+            "label": "vx"
+          },
+          {
+            "port": "sel_large_in1",
+            "label": "vy"
+          },
+          {
+            "port": "sel_large_in2",
+            "label": "px"
+          },
+          {
+            "port": "sel_large_in3",
+            "label": "py"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "large_out0",
+            "label": "Fx",
+            "caption": "Damper Fx"
+          },
+          {
+            "port": "large_out1",
+            "label": "Fy",
+            "caption": "Damper Fy"
+          }
+        ]
+      }
+    ]
+  },
+  "package": {
+    "dev": true
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "module": "lin",
+  "window": 8,
+  "id": {
+    "module_id": 14,
+    "version": {
+      "major": 0,
+      "minor": 3,
+      "patch": 0
+    }
+  },
+  "description": "QPD linearizer: centring offsets, rho^2, table lookup of the radial correction, scaled output vector (2 in / 2 out).",
+  "enums": {},
+  "registers": [
+    {
+      "name": "module_id",
+      "offset": 0,
+      "access": "RO",
+      "width": 32,
+      "reset": 14,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "description": "Fixed module-type identifier for 'lin'.",
+      "fields": []
+    },
+    {
+      "name": "module_version",
+      "offset": 4,
+      "access": "RO",
+      "width": 32,
+      "reset": 768,
+      "signed": false,
+      "description": "Semantic version {major[31:16], minor[15:8], patch[7:0]}.",
+      "fields": [
+        {
+          "name": "major",
+          "bits": [
+            31,
+            16
+          ],
+          "description": "Major version",
+          "type": "number",
+          "format": "UQ16.0",
+          "signed": false
+        },
+        {
+          "name": "minor",
+          "bits": [
+            15,
+            8
+          ],
+          "description": "Minor version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        },
+        {
+          "name": "patch",
+          "bits": [
+            7,
+            0
+          ],
+          "description": "Patch version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "ctrl",
+      "offset": 256,
+      "access": "RW",
+      "width": 1,
+      "reset": 1,
+      "description": "bypass: 1 = raw passthrough of both inputs (no offset, no table), minimal latency. Reset default 1 so an unconfigured module is transparent.",
+      "persist": true,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "offset_x",
+      "offset": 260,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Centring offset subtracted from input 0 (x) before everything else, same format as the input stream. Found by trapping a bead and making the x-y plot round. Not the IO module's offset_a/b (those hold the EEPROM zero calibration).",
+      "persist": true,
+      "type": "number",
+      "format": "Q1.15",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "offset_y",
+      "offset": 264,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Centring offset subtracted from input 1 (y), same format as offset_x.",
+      "persist": true,
+      "type": "number",
+      "format": "Q1.15",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "clear_flags",
+      "offset": 268,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Software pulse: write 1 to clear the sticky status flags. Self-clearing.",
+      "persist": false,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "status",
+      "offset": 272,
+      "access": "RO",
+      "width": 2,
+      "reset": 0,
+      "description": "Sticky flags, cleared by clear_flags. Only samples with tvalid high count.",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "idx_clip",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "A sample had rho >= 1.0 of full scale and used the last table entry.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "sat",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "The centring subtraction or the output saturated to 16 bit.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "cap_hold",
+      "offset": 276,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Freeze the capture ring: 1 = stop storing (the counter stops with it, so cap_count and the two capture windows are a consistent snapshot), 0 = run (the ring keeps the last 2048 stored samples). Read the windows only while frozen.",
+      "persist": false,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "cap_decim",
+      "offset": 280,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Decimation of the capture ring: one sample pair is stored every cap_decim + 1 clocks (0 = every clock, a full ring spans 16.4 us). Plain subsampling, no filter; all four signals are stored on the same clock.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ16.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "cap_count",
+      "offset": 284,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Number of sample pairs stored since reset (32 bit, wraps). Next ring address = cap_count mod 2048.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    }
+  ]
+}

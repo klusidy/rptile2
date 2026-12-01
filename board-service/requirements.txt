@@ -1,0 +1,20 @@
+fastapi
+uvicorn
+python-multipart
+# wsproto - bare `uvicorn` (not the `uvicorn[standard]` extra) has no
+# WebSocket protocol implementation on its own; without one, any WS
+# handshake gets rejected with a plain 404 regardless of what FastAPI's
+# own routing has (confirmed the hard way against modules/scope.py's
+# /api/scope/preview). Picked over the more common `websockets` package
+# specifically because it's pure Python (sans-io) - no compiled extension,
+# so no risk of hitting the same "no wheel for armv7l" problem numpy did.
+wsproto
+# numpy is deliberately NOT listed here - it has no official PyPI wheels
+# for armv7l (confirmed: `pip download --platform manylinux*_armv7l numpy`
+# finds nothing), so it can't come from the installer's normal
+# download-wheels-on-PC/install-offline-on-board flow like the packages
+# above. It comes from the board's system Python instead (apt, which does
+# build for armv7l) - installer.py creates the venv with
+# --system-site-packages specifically so it can see it. Local dev on a PC
+# (x86_64/arm64) does have real numpy wheels - `pip install numpy`
+# separately if working on scope.py off-board.

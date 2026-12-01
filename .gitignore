@@ -1,0 +1,30 @@
+RedPitaya
+RedPitaya-FPGA
+.claude
+__pycache__
+installer/bitstreams/*
+.obsidian
+board-service/static/
+board-service/persisted_registers.json
+board-service/persisted_blobs.json
+board-service/asg_waveforms/
+frontend/node_modules/
+frontend/dist/
+capture-daemon/bin/
+tmp/
+vivado.log
+vivado.jou
+*.backup.jou
+*.backup.log
+*.pb
+dfx_runtime.txt
+**/.ipynb_checkpoints/
+
+# the author's local design notes (Obsidian vault) and vendor PDFs: not published, curated docs are in docs/
+/rptile2/
+
+# local editor settings (absolute paths)
+.vscode/settings.json
+
+# working note for the release preparation
+/RELEASE_PREP.md

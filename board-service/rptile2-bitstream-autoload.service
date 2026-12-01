@@ -1,0 +1,14 @@
+[Unit]
+Description=rptile2 - load the rptile2 FPGA bitstream at boot
+After=redpitaya_startup.service
+Before=rptile2-boardservice.service
+
+[Service]
+Type=oneshot
+# the build (manifest + regmaps) the service runs is the one uploaded with the bitstream about to be loaded
+ExecStartPre=/bin/sh -c 'if [ -f /opt/rptile2/staged_build/manifest.json ]; then rm -rf /opt/rptile2/board-service/build && cp -r /opt/rptile2/staged_build /opt/rptile2/board-service/build; fi'
+ExecStart=/opt/redpitaya/sbin/overlay.sh rptile2 rptile2 rptile2
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

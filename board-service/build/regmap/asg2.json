@@ -1,0 +1,486 @@
+{
+  "module": "asg2",
+  "window": 2,
+  "id": {
+    "module_id": 12,
+    "version": {
+      "major": 0,
+      "minor": 2,
+      "patch": 0
+    }
+  },
+  "description": "Arbitrary signal generator v2: 2-channel DDS (16384 x 16-bit on-chip waveform table each, fixed power-of-2 size), burst/repeat-sequence control via cyc/rep/dly counters, arm/auto-rearm gating.",
+  "enums": {
+    "asg2_b_out_sel": {
+      "options": {
+        "waveform": 0,
+        "phase_acc_a": 1
+      }
+    }
+  },
+  "registers": [
+    {
+      "name": "module_id",
+      "offset": 0,
+      "access": "RO",
+      "width": 32,
+      "reset": 12,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "description": "Fixed module-type identifier for 'asg2'.",
+      "fields": []
+    },
+    {
+      "name": "module_version",
+      "offset": 4,
+      "access": "RO",
+      "width": 32,
+      "reset": 512,
+      "signed": false,
+      "description": "Semantic version {major[31:16], minor[15:8], patch[7:0]}.",
+      "fields": [
+        {
+          "name": "major",
+          "bits": [
+            31,
+            16
+          ],
+          "description": "Major version",
+          "type": "number",
+          "format": "UQ16.0",
+          "signed": false
+        },
+        {
+          "name": "minor",
+          "bits": [
+            15,
+            8
+          ],
+          "description": "Minor version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        },
+        {
+          "name": "patch",
+          "bits": [
+            7,
+            0
+          ],
+          "description": "Patch version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "sw_trig",
+      "offset": 260,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Software-trigger pulse: write 1 to publish a one-cycle pulse onto this module's own dedicated shared-trigger-bus bit (bit [6]). Self-clearing. Module-level, not per-channel - a channel only reacts to it if its own trig_mask includes bit [6], and only if that channel is currently armed (see arm_a/arm_b below).",
+      "persist": false,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "amp_dc_a",
+      "offset": 512,
+      "access": "RW",
+      "width": 32,
+      "reset": 8192,
+      "description": "Channel A amplitude scale (bits [13:0], unsigned Q1.13, reset 1.0 = 0x2000) and DC offset (bits [31:16], signed Q1.15, reset 0).",
+      "persist": true,
+      "signed": false,
+      "fields": [
+        {
+          "name": "amp_a",
+          "bits": [
+            13,
+            0
+          ],
+          "description": "Amplitude scale, unsigned Q1.13 (8192 = gain 1.0).",
+          "type": "number",
+          "format": "UQ1.13",
+          "signed": false
+        },
+        {
+          "name": "dc_a",
+          "bits": [
+            31,
+            16
+          ],
+          "description": "DC offset, signed Q1.15 - also the steady output value while gated/idle (amp*0 + dc).",
+          "type": "number",
+          "format": "Q1.15",
+          "signed": true
+        }
+      ]
+    },
+    {
+      "name": "ofs_a",
+      "offset": 516,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel A phase-accumulator basic-state/reset value (14 integer + 18 fractional bits, same fixed-point format as the accumulator itself). Loaded every cycle arm is held, and again at the start of every burst.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ14.18",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "step_a",
+      "offset": 520,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel A per-cycle phase-accumulator increment (sets output frequency). The MSB (bit 31, the integer part's top bit) should stay 0 - a nonzero top bit aliases the output - not enforced in hardware, a software-level invariant only.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ14.18",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "ncyc_a",
+      "offset": 524,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Channel A table read-cycles per burst. 0 means infinite (cyc_finished never pulses).",
+      "persist": true,
+      "type": "number",
+      "format": "UQ16.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "rnum_a",
+      "offset": 528,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Channel A bursts per repeat sequence. 0 means infinite (rep_finished never latches).",
+      "persist": true,
+      "type": "number",
+      "format": "UQ16.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "rdly_a",
+      "offset": 532,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel A delay between the end of one burst and the start of the next, in dac_clk cycles. 0 means infinite (dly_finished never pulses - the sequence stalls after the first burst; use ncyc_a=0 instead for true zero-gap continuous output).",
+      "persist": true,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "rearm_a",
+      "offset": 536,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Channel A auto-rearm: when set, the channel automatically re-arms itself (as if arm_a were pulsed again) the instant its repeat sequence finishes, so the very next trigger-bus event immediately starts a fresh sequence with no software intervention needed.",
+      "persist": true,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "arm_a",
+      "offset": 540,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Channel A software arm pulse: write 1 to arm the channel (return it to its basic state - phase accumulator reset to ofs_a, all counters zeroed/reloaded - and hold it there, gating output, until a trigger arrives). Self-clearing: hardware consumes/clears this automatically the instant a trigger actually starts a burst - software never needs to write 0 back. Poll status_a.armed for the live combined (software-or-auto-rearm) arm state.",
+      "persist": false,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "trig_mask_a",
+      "offset": 544,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Channel A: bitmask of shared-trigger-bus sources this channel reacts to (OR-reduced). Only has an effect while the channel is armed - see arm_a.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ16.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "status_a",
+      "offset": 548,
+      "access": "RO",
+      "width": 3,
+      "reset": 0,
+      "description": "Channel A live FSM status.",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "armed_a",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "Combined arm level (sw_arm OR (rep_finished AND rearm_a)) - while set, the channel is in its basic state waiting for a trigger and its output is gated.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "cyc_active_a",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "Set while actively reading through a burst (between a burst's start and its cyc_finished).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "rep_finished_a",
+          "bits": [
+            2,
+            2
+          ],
+          "description": "Set once the whole repeat sequence (rnum_a bursts) has completed; cleared the next time the channel is armed.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "rpnt_rd_a",
+      "offset": 552,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel A current table read-pointer readback (byte-address-shifted).",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "amp_dc_b",
+      "offset": 768,
+      "access": "RW",
+      "width": 32,
+      "reset": 8192,
+      "description": "Channel B amplitude scale + DC offset, same packing as amp_dc_a.",
+      "persist": true,
+      "signed": false,
+      "fields": [
+        {
+          "name": "amp_b",
+          "bits": [
+            13,
+            0
+          ],
+          "description": "Amplitude scale, unsigned Q1.13 (8192 = gain 1.0).",
+          "type": "number",
+          "format": "UQ1.13",
+          "signed": false
+        },
+        {
+          "name": "dc_b",
+          "bits": [
+            31,
+            16
+          ],
+          "description": "DC offset, signed Q1.15.",
+          "type": "number",
+          "format": "Q1.15",
+          "signed": true
+        }
+      ]
+    },
+    {
+      "name": "ofs_b",
+      "offset": 772,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel B phase-accumulator basic-state/reset value. See ofs_a.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ14.18",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "step_b",
+      "offset": 776,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel B per-cycle phase-accumulator increment. See step_a.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ14.18",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "ncyc_b",
+      "offset": 780,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Channel B table read-cycles per burst. 0 means infinite.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ16.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "rnum_b",
+      "offset": 784,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Channel B bursts per repeat sequence. 0 means infinite.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ16.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "rdly_b",
+      "offset": 788,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel B delay between burst end and next burst start, dac_clk cycles. See rdly_a.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "rearm_b",
+      "offset": 792,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Channel B auto-rearm. See rearm_a.",
+      "persist": true,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "arm_b",
+      "offset": 796,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Channel B software arm pulse. See arm_a.",
+      "persist": false,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "trig_mask_b",
+      "offset": 800,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Channel B trigger-bus mask. See trig_mask_a.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ16.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "status_b",
+      "offset": 804,
+      "access": "RO",
+      "width": 3,
+      "reset": 0,
+      "description": "Channel B live FSM status.",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "armed_b",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "See status_a.armed_a.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "cyc_active_b",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "See status_a.cyc_active_a.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "rep_finished_b",
+          "bits": [
+            2,
+            2
+          ],
+          "description": "See status_a.rep_finished_a.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "rpnt_rd_b",
+      "offset": 808,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel B current table read-pointer readback. See rpnt_rd_a.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "out_sel_b",
+      "offset": 812,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Channel B DAC-facing stream source: waveform = channel B's own table-driven output (default), phase_acc_a = channel A's live 16-bit phase accumulator instead (see this file's own header comment). Registered mux, 1 extra dac_clk cycle of latency versus the plain waveform path.",
+      "persist": true,
+      "type": "select",
+      "enum": "asg2_b_out_sel",
+      "signed": false,
+      "fields": []
+    }
+  ]
+}

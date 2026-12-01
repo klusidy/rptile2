@@ -1,0 +1,310 @@
+{
+  "module": "housekeeping",
+  "window": 0,
+  "id": {
+    "module_id": 1,
+    "version": {
+      "major": 0,
+      "minor": 3,
+      "patch": 0
+    }
+  },
+  "description": "Board identification (device DNA, eFUSE, build git hash).",
+  "enums": {},
+  "registers": [
+    {
+      "name": "module_id",
+      "offset": 0,
+      "access": "RO",
+      "width": 32,
+      "reset": 1,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "description": "Fixed module-type identifier for 'housekeeping'.",
+      "fields": []
+    },
+    {
+      "name": "module_version",
+      "offset": 4,
+      "access": "RO",
+      "width": 32,
+      "reset": 768,
+      "signed": false,
+      "description": "Semantic version {major[31:16], minor[15:8], patch[7:0]}.",
+      "fields": [
+        {
+          "name": "major",
+          "bits": [
+            31,
+            16
+          ],
+          "description": "Major version",
+          "type": "number",
+          "format": "UQ16.0",
+          "signed": false
+        },
+        {
+          "name": "minor",
+          "bits": [
+            15,
+            8
+          ],
+          "description": "Minor version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        },
+        {
+          "name": "patch",
+          "bits": [
+            7,
+            0
+          ],
+          "description": "Patch version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "ctrl",
+      "offset": 256,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Global control register.",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "soft_reset",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "Write 1 to trigger a self-clearing soft reset of the static design.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "tile_ctrl",
+      "offset": 272,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Tile control. Holding a tile resets its module (its reset input is forced low, the tile's register window does not answer while held), so a module can be restarted from a clean state without a soft reset of the whole design, and the tile is quiet while it is held.",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "hold_large",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "1 = hold the large tile (window 9) in reset.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "hold_small",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "1 = hold the small tile (window 8) in reset.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "tile_status",
+      "offset": 276,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Identity of the module in each tile (each module's fixed tile id, the same value shown on the tile's LEDs).",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "id_large",
+          "bits": [
+            3,
+            0
+          ],
+          "description": "Module id in the large tile.",
+          "type": "number",
+          "format": "UQ4.0",
+          "signed": false
+        },
+        {
+          "name": "id_small",
+          "bits": [
+            7,
+            4
+          ],
+          "description": "Module id in the small tile.",
+          "type": "number",
+          "format": "UQ4.0",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "build_tag",
+      "offset": 280,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Tag of the build this bitstream was made from: the first 31 bits of sha256('<build id>:<build version>') (bit 31 is 0) of the build manifest (builds/<name>/manifest.toml), put into the design by the driver script. The board service compares it with the manifest it loaded and reports a mismatch (wrong package, or a bitstream and a build folder from different uploads).",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dna_lo",
+      "offset": 512,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Zynq device DNA, bits [31:0].",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dna_hi",
+      "offset": 516,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Zynq device DNA bits [56:32], plus a DNA-read-done flag.",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "dna_hi",
+          "bits": [
+            24,
+            0
+          ],
+          "description": "DNA bits [56:32].",
+          "type": "number",
+          "format": "UQ25.0",
+          "signed": false
+        },
+        {
+          "name": "dna_done",
+          "bits": [
+            31,
+            31
+          ],
+          "description": "Set once the DNA shift-out sequence has completed.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "efuse",
+      "offset": 520,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "User eFUSE register value.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "git_hash_0",
+      "offset": 528,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Build git hash, bits [31:0].",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "git_hash_1",
+      "offset": 532,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Build git hash, bits [63:32].",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "git_hash_2",
+      "offset": 536,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Build git hash, bits [95:64].",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "git_hash_3",
+      "offset": 540,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Build git hash, bits [127:96].",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "git_hash_4",
+      "offset": 544,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Build git hash, bits [159:128].",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "led_ctrl",
+      "offset": 576,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Not currently connected in hardware: the 8 board LEDs are driven directly by the two tiles' own module-identity outputs instead. Writes have no effect; reads return an undefined value.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ8.0",
+      "signed": false,
+      "fields": []
+    }
+  ]
+}

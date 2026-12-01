@@ -1,0 +1,298 @@
+{
+  "module": "damper",
+  "window": 9,
+  "id": {
+    "module_id": 15,
+    "version": {
+      "major": 0,
+      "minor": 2,
+      "patch": 0
+    }
+  },
+  "description": "Damper: g_eff*v + kappa*(py,-px), optional radial gain correction, 2x2 rotation, per-axis limiter, enable (4 in / 2 out).",
+  "enums": {},
+  "registers": [
+    {
+      "name": "module_id",
+      "offset": 0,
+      "access": "RO",
+      "width": 32,
+      "reset": 15,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "description": "Fixed module-type identifier for 'damper'.",
+      "fields": []
+    },
+    {
+      "name": "module_version",
+      "offset": 4,
+      "access": "RO",
+      "width": 32,
+      "reset": 512,
+      "signed": false,
+      "description": "Semantic version {major[31:16], minor[15:8], patch[7:0]}.",
+      "fields": [
+        {
+          "name": "major",
+          "bits": [
+            31,
+            16
+          ],
+          "description": "Major version",
+          "type": "number",
+          "format": "UQ16.0",
+          "signed": false
+        },
+        {
+          "name": "minor",
+          "bits": [
+            15,
+            8
+          ],
+          "description": "Minor version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        },
+        {
+          "name": "patch",
+          "bits": [
+            7,
+            0
+          ],
+          "description": "Patch version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "ctrl",
+      "offset": 256,
+      "access": "RW",
+      "width": 2,
+      "reset": 0,
+      "description": "Control bits. Not persisted on purpose (a replayed enable must never switch the output on by itself).",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "enable",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "1 = output the force, 0 = output zero (the manual gate; the radial low-pass keeps running). Reset 0.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "radial_en",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "1 = g_eff = gain + alpha*(rho2_f - rho2_set), 0 = g_eff = gain.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "clear_flags",
+      "offset": 260,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Software pulse: write 1 to clear the sticky status flags. Self-clearing.",
+      "persist": false,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "gain",
+      "offset": 264,
+      "access": "RW",
+      "width": 18,
+      "reset": 0,
+      "description": "Velocity-path gain (range +-32, step 2.4e-4). The sign flips the force. Reset 0.",
+      "persist": true,
+      "type": "number",
+      "format": "Q6.12",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "kappa",
+      "offset": 268,
+      "access": "RW",
+      "width": 18,
+      "reset": 0,
+      "description": "Cross-coupling (anti-curl): fx += kappa*py, fy -= kappa*px, on the raw position inputs. 0 = off.",
+      "persist": true,
+      "type": "number",
+      "format": "Q6.12",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "alpha",
+      "offset": 272,
+      "access": "RW",
+      "width": 18,
+      "reset": 0,
+      "description": "Radial gain slope, in gain units per unit of rho2 (full scale squared): software precomputes alpha/rho2_set, so no divider is needed. Only used when radial_en = 1.",
+      "persist": true,
+      "type": "number",
+      "format": "Q5.13",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "rho2_set",
+      "offset": 276,
+      "access": "RW",
+      "width": 25,
+      "reset": 0,
+      "description": "Radial setpoint rho2 (full scale squared), must be below 2.0. Calibrate it from rho2_ro: detector noise adds an offset to the measured radius.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ2.23",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "lp_pole",
+      "offset": 280,
+      "access": "RW",
+      "width": 16,
+      "reset": 131,
+      "description": "Pole of the rho2 low-pass (EWMA): pole is about 8 ns / tau, so 131 = 4 us. Usable tau 0.5 us to 500 us. It must be fast against the radial loop and slow against the 2*f0 ripple of rho2.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ0.16",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "rot_cos",
+      "offset": 284,
+      "access": "RW",
+      "width": 18,
+      "reset": 65536,
+      "description": "cos(theta) of the rotation that maps the detector axes onto the electrode axes (1.0 = 0x10000). F = [cos -sin; sin cos] f. Identity by default; there is no bypass flag so the latency stays fixed.",
+      "persist": true,
+      "type": "number",
+      "format": "Q2.16",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "rot_sin",
+      "offset": 288,
+      "access": "RW",
+      "width": 18,
+      "reset": 0,
+      "description": "sin(theta) of the rotation, see rot_cos.",
+      "persist": true,
+      "type": "number",
+      "format": "Q2.16",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "limit_x",
+      "offset": 292,
+      "access": "RW",
+      "width": 15,
+      "reset": 32767,
+      "description": "Output clip for axis x, in DAC codes: out is limited to +-limit_x (0x7FFF = full scale, +-1 V). Reset 0x7FFF (no clipping): the output stays off until enable is set, and the limits are then the user's to lower.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ0.15",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "limit_y",
+      "offset": 296,
+      "access": "RW",
+      "width": 15,
+      "reset": 32767,
+      "description": "Output clip for axis y, see limit_x.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ0.15",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "rho2_ro",
+      "offset": 300,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Low-passed rho2 = px^2+py^2 in units of full scale squared (the radius squared the radial feedback sees). Use it to calibrate rho2_set.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ2.30",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "status",
+      "offset": 304,
+      "access": "RO",
+      "width": 4,
+      "reset": 0,
+      "description": "Sticky flags, cleared by clear_flags. Only samples with tvalid count.",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "lim_x",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "Output x was clipped by limit_x.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "lim_y",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "Output y was clipped by limit_y.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "sat_f",
+          "bits": [
+            2,
+            2
+          ],
+          "description": "The force before the rotation exceeded +-8.0 and was saturated.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "sat_geff",
+          "bits": [
+            3,
+            3
+          ],
+          "description": "g_eff saturated at +-32 (radial feedback).",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    }
+  ]
+}

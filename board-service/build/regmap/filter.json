@@ -1,0 +1,362 @@
+{
+  "module": "filter",
+  "window": 7,
+  "id": {
+    "module_id": 5,
+    "version": {
+      "major": 0,
+      "minor": 4,
+      "patch": 0
+    }
+  },
+  "description": "Centralized filter bank - 2 IIR biquad conditioning channels plus 2 fixed moving-average channels, each a router source+destination pair (regmap/router.toml's filt_in0-3/filt_out0-3).",
+  "enums": {
+    "movavg_mode": {
+      "options": {
+        "average": 0,
+        "delay": 1,
+        "difference": 2
+      }
+    }
+  },
+  "registers": [
+    {
+      "name": "module_id",
+      "offset": 0,
+      "access": "RO",
+      "width": 32,
+      "reset": 5,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "description": "Fixed module-type identifier for 'filter'.",
+      "fields": []
+    },
+    {
+      "name": "module_version",
+      "offset": 4,
+      "access": "RO",
+      "width": 32,
+      "reset": 1024,
+      "signed": false,
+      "description": "Semantic version {major[31:16], minor[15:8], patch[7:0]}.",
+      "fields": [
+        {
+          "name": "major",
+          "bits": [
+            31,
+            16
+          ],
+          "description": "Major version",
+          "type": "number",
+          "format": "UQ16.0",
+          "signed": false
+        },
+        {
+          "name": "minor",
+          "bits": [
+            15,
+            8
+          ],
+          "description": "Minor version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        },
+        {
+          "name": "patch",
+          "bits": [
+            7,
+            0
+          ],
+          "description": "Patch version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "ctrl",
+      "offset": 256,
+      "access": "RW",
+      "width": 4,
+      "reset": 15,
+      "description": "Per-channel filter bypass control, one bit per channel. Reset defaults to all channels bypassed (raw passthrough), matching osc_filter.v's/regmap/io.toml's own vendor-default reset behavior - software must explicitly load coefficients (channels 0/1) or a window size+reciprocal (channels 2/3) and clear a channel's bypass bit to enable filtered output on it.",
+      "persist": true,
+      "signed": false,
+      "fields": [
+        {
+          "name": "bypass_ch0",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "Channel 0: skip the filter entirely when set (raw passthrough, minimal latency).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "bypass_ch1",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "Channel 1: same as bypass_ch0.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "bypass_ch2",
+          "bits": [
+            2,
+            2
+          ],
+          "description": "Channel 2 (moving-average): skip the filter entirely when set (raw passthrough, minimal latency). Unlike ch0/ch1, this does not stop the moving-average accumulator from running in the background - see filt_movavg.sv.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "bypass_ch3",
+          "bits": [
+            3,
+            3
+          ],
+          "description": "Channel 3 (moving-average): same as bypass_ch2.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "aa_ch0",
+      "offset": 512,
+      "access": "RW",
+      "width": 18,
+      "reset": 0,
+      "description": "Channel 0 biquad coefficient AA. No single 'no effect' combination exists for aa/bb/kk/pp together - use ctrl.bypass_ch0 for a true no-op instead of relying on coefficient defaults.",
+      "persist": true,
+      "type": "number",
+      "format": "Q18.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "bb_ch0",
+      "offset": 516,
+      "access": "RW",
+      "width": 25,
+      "reset": 0,
+      "description": "Channel 0 biquad coefficient BB.",
+      "persist": true,
+      "type": "number",
+      "format": "Q25.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "kk_ch0",
+      "offset": 520,
+      "access": "RW",
+      "width": 25,
+      "reset": 16777215,
+      "description": "Channel 0 biquad coefficient KK (final scale stage). Reset value matches osc_top.v's own vendor default.",
+      "persist": true,
+      "type": "number",
+      "format": "Q25.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "pp_ch0",
+      "offset": 524,
+      "access": "RW",
+      "width": 25,
+      "reset": 0,
+      "description": "Channel 0 biquad coefficient PP.",
+      "persist": true,
+      "type": "number",
+      "format": "Q25.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "aa_ch1",
+      "offset": 768,
+      "access": "RW",
+      "width": 18,
+      "reset": 0,
+      "description": "Channel 1 biquad coefficient AA - same format as aa_ch0.",
+      "persist": true,
+      "type": "number",
+      "format": "Q18.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "bb_ch1",
+      "offset": 772,
+      "access": "RW",
+      "width": 25,
+      "reset": 0,
+      "description": "Channel 1 biquad coefficient BB - same format as bb_ch0.",
+      "persist": true,
+      "type": "number",
+      "format": "Q25.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "kk_ch1",
+      "offset": 776,
+      "access": "RW",
+      "width": 25,
+      "reset": 16777215,
+      "description": "Channel 1 biquad coefficient KK - same format as kk_ch0.",
+      "persist": true,
+      "type": "number",
+      "format": "Q25.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "pp_ch1",
+      "offset": 780,
+      "access": "RW",
+      "width": 25,
+      "reset": 0,
+      "description": "Channel 1 biquad coefficient PP - same format as pp_ch0.",
+      "persist": true,
+      "type": "number",
+      "format": "Q25.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "window_size_ch2",
+      "offset": 1024,
+      "access": "RW",
+      "width": 12,
+      "reset": 256,
+      "description": "Channel 2 moving-average window size - the actual number of samples averaged, not log2. Valid range is 1 to filt_movavg.sv's own 2^WINDOW_LOG2_MAX parameter (2048) - out-of-range values are not validated in hardware. Only takes effect on the next reset_ch2 pulse (or a module reset) - changing this alone does not immediately resize the live window. Must be written together with reciprocal_ch2 (see that register's own description).",
+      "persist": true,
+      "type": "number",
+      "format": "Q12.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "reciprocal_ch2",
+      "offset": 1028,
+      "access": "RW",
+      "width": 18,
+      "reset": 256,
+      "description": "Channel 2 moving-average reciprocal (in mode_ch2 = difference it is the GAIN instead, see mode_ch2), software-computed as round(2^16 / window_size_ch2) - the fixed-point value filt_movavg.sv's own second DSP48E1 multiplies the accumulated sum by, in place of a real divider or a runtime barrel shift (see filt_movavg.sv's own header for the full derivation, including the worst-case ~1.5% relative-error region near large window sizes). Reset value (256) matches window_size_ch2's own reset default (2^16/256=256, exact - both are powers of two).",
+      "persist": true,
+      "type": "number",
+      "format": "Q18.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "reset_ch2",
+      "offset": 1032,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Software pulse: write 1 to re-clear channel 2's moving-average buffer (latching the current window_size_ch2/reciprocal_ch2 pair) and restart accumulation from zero. Self-clearing. Needed after changing window_size_ch2/reciprocal_ch2, and useful any time you want a clean restart (e.g. after a long bypass period).",
+      "persist": true,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "mode_ch2",
+      "offset": 1036,
+      "access": "RW",
+      "width": 2,
+      "reset": 0,
+      "description": "Channel 2 operating mode, latched together with window_size_ch2 on the next reset_ch2 pulse - never change the mode of a running channel. average: the moving average (default). delay: output = the sample from window_size_ch2 clocks ago, total delay window_size + 5 clocks (reciprocal unused). difference: output = G * (x[n] - x[n-N]) saturated to 16 bit, N = window_size_ch2, G = reciprocal_ch2 / 2^14 (G < 8; e.g. 16384 for G = 1), a differentiator with baseline N*8 ns. Delay and difference outputs are zero for the first 2N clocks after the reset pulse.",
+      "persist": true,
+      "type": "select",
+      "enum": "movavg_mode",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "status_ch2",
+      "offset": 1040,
+      "access": "RO",
+      "width": 1,
+      "reset": 0,
+      "description": "Channel 2 sticky saturation flag: set when difference mode clipped its output to 16 bit, cleared by the next reset_ch2 pulse.",
+      "persist": false,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "window_size_ch3",
+      "offset": 1280,
+      "access": "RW",
+      "width": 12,
+      "reset": 256,
+      "description": "Channel 3 moving-average window size - same format/semantics as window_size_ch2.",
+      "persist": true,
+      "type": "number",
+      "format": "Q12.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "reciprocal_ch3",
+      "offset": 1284,
+      "access": "RW",
+      "width": 18,
+      "reset": 256,
+      "description": "Channel 3 moving-average reciprocal - same format/semantics as reciprocal_ch2.",
+      "persist": true,
+      "type": "number",
+      "format": "Q18.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "reset_ch3",
+      "offset": 1288,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Software pulse: same semantics as reset_ch2, for channel 3.",
+      "persist": true,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "mode_ch3",
+      "offset": 1292,
+      "access": "RW",
+      "width": 2,
+      "reset": 0,
+      "description": "Channel 3 operating mode, latched together with window_size_ch3 on the next reset_ch3 pulse - never change the mode of a running channel. average: the moving average (default). delay: output = the sample from window_size_ch3 clocks ago, total delay window_size + 5 clocks (reciprocal unused). difference: output = G * (x[n] - x[n-N]) saturated to 16 bit, N = window_size_ch3, G = reciprocal_ch3 / 2^14 (G < 8; e.g. 16384 for G = 1), a differentiator with baseline N*8 ns. Delay and difference outputs are zero for the first 2N clocks after the reset pulse.",
+      "persist": true,
+      "type": "select",
+      "enum": "movavg_mode",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "status_ch3",
+      "offset": 1296,
+      "access": "RO",
+      "width": 1,
+      "reset": 0,
+      "description": "Channel 3 sticky saturation flag: set when difference mode clipped its output to 16 bit, cleared by the next reset_ch3 pulse.",
+      "persist": false,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    }
+  ]
+}

@@ -1,0 +1,482 @@
+{
+  "cold_damping": {
+    "version": 1,
+    "active": 1,
+    "presets": [
+      {
+        "name": "IO loopback",
+        "routes": {
+          "sel_io_dac_a": "asg_a",
+          "sel_io_dac_b": "asg_b",
+          "sel_scope_ch0": "io_adc_a",
+          "sel_scope_ch1": "io_adc_b",
+          "sel_scope_ch2": "asg_a",
+          "sel_scope_ch3": "asg_b"
+        },
+        "layout": {
+          "centers": {
+            "asg": {
+              "x": 351.47058823529414,
+              "y": 122.05882352941175
+            },
+            "scope": {
+              "x": 344.4117647058824,
+              "y": 485.88235294117646
+            },
+            "filt0": {
+              "x": 722.0588235294118,
+              "y": 83.52941176470588
+            },
+            "filt1": {
+              "x": 859.1176470588235,
+              "y": 84.70588235294117
+            },
+            "filt2": {
+              "x": 723.2352941176471,
+              "y": 138.8235294117647
+            },
+            "filt3": {
+              "x": 857.9411764705883,
+              "y": 134.7058823529412
+            },
+            "lin": {
+              "x": 788.5294117647059,
+              "y": 296.7647058823529
+            },
+            "damper": {
+              "x": 788.2352941176471,
+              "y": 218.52941176470588
+            }
+          },
+          "ports": {
+            "asg_a": {
+              "side": "bottom",
+              "t": 0.39766081871345027
+            },
+            "asg_b": {
+              "side": "bottom",
+              "t": 0.5847953216374269
+            },
+            "sel_scope_ch1": {
+              "side": "top",
+              "t": 0.2
+            },
+            "sel_scope_ch0": {
+              "side": "top",
+              "t": 0.4
+            },
+            "sel_scope_ch2": {
+              "side": "top",
+              "t": 0.6
+            },
+            "sel_scope_ch3": {
+              "side": "top",
+              "t": 0.8
+            },
+            "sel_filt_in0": {
+              "side": "left",
+              "t": 0.5
+            },
+            "filt_out0": {
+              "side": "right",
+              "t": 0.5
+            },
+            "sel_filt_in1": {
+              "side": "left",
+              "t": 0.5
+            },
+            "filt_out1": {
+              "side": "right",
+              "t": 0.5
+            },
+            "sel_filt_in2": {
+              "side": "left",
+              "t": 0.5
+            },
+            "filt_out2": {
+              "side": "right",
+              "t": 0.49861487414671257
+            },
+            "sel_filt_in3": {
+              "side": "left",
+              "t": 0.5
+            },
+            "filt_out3": {
+              "side": "right",
+              "t": 0.5
+            },
+            "sel_small_in0": {
+              "side": "top",
+              "t": 0.3333333333333333
+            },
+            "sel_small_in1": {
+              "side": "top",
+              "t": 0.6666666666666666
+            },
+            "small_out0": {
+              "side": "bottom",
+              "t": 0.3333333333333333
+            },
+            "small_out1": {
+              "side": "bottom",
+              "t": 0.6666666666666666
+            },
+            "sel_large_in0": {
+              "side": "top",
+              "t": 0.2
+            },
+            "sel_large_in1": {
+              "side": "top",
+              "t": 0.4
+            },
+            "sel_large_in2": {
+              "side": "top",
+              "t": 0.6
+            },
+            "sel_large_in3": {
+              "side": "top",
+              "t": 0.8
+            },
+            "large_out0": {
+              "side": "bottom",
+              "t": 0.3333333333333333
+            },
+            "large_out1": {
+              "side": "bottom",
+              "t": 0.6666666666666666
+            }
+          }
+        }
+      },
+      {
+        "name": "QPD alignment",
+        "routes": {
+          "sel_io_dac_a": "asg_a",
+          "sel_io_dac_b": "asg_b",
+          "sel_scope_ch0": "io_adc_b",
+          "sel_scope_ch1": "small_out0",
+          "sel_scope_ch2": "small_out1",
+          "sel_scope_ch3": "io_adc_a",
+          "sel_small_in0": "io_adc_a",
+          "sel_small_in1": "io_adc_b"
+        },
+        "layout": {
+          "centers": {
+            "asg": {
+              "x": 337.3529411764706,
+              "y": 411.47058823529414
+            },
+            "scope": {
+              "x": 335,
+              "y": 330.5882352941177
+            },
+            "filt0": {
+              "x": 247.3529411764706,
+              "y": 82.94117647058823
+            },
+            "filt1": {
+              "x": 373.2352941176471,
+              "y": 84.11764705882354
+            },
+            "filt2": {
+              "x": 497.35294117647067,
+              "y": 84.11764705882354
+            },
+            "filt3": {
+              "x": 622.6470588235294,
+              "y": 84.70588235294117
+            },
+            "lin": {
+              "x": 413.2352941176471,
+              "y": 165.58823529411765
+            },
+            "damper": {
+              "x": 805.8823529411765,
+              "y": 177.35294117647052
+            }
+          },
+          "ports": {
+            "asg_a": {
+              "side": "left",
+              "t": 0.21052631578947367
+            },
+            "asg_b": {
+              "side": "left",
+              "t": 0.7719298245614035
+            },
+            "sel_scope_ch3": {
+              "side": "top",
+              "t": 0.4
+            },
+            "sel_scope_ch0": {
+              "side": "top",
+              "t": 0.2
+            },
+            "sel_scope_ch1": {
+              "side": "top",
+              "t": 0.6
+            },
+            "sel_scope_ch2": {
+              "side": "top",
+              "t": 0.8
+            },
+            "sel_filt_in0": {
+              "side": "left",
+              "t": 0.5
+            },
+            "filt_out0": {
+              "side": "right",
+              "t": 0.5
+            },
+            "sel_filt_in1": {
+              "side": "left",
+              "t": 0.5
+            },
+            "filt_out1": {
+              "side": "right",
+              "t": 0.5
+            },
+            "sel_filt_in2": {
+              "side": "left",
+              "t": 0.5
+            },
+            "filt_out2": {
+              "side": "right",
+              "t": 0.5
+            },
+            "sel_filt_in3": {
+              "side": "left",
+              "t": 0.5
+            },
+            "filt_out3": {
+              "side": "right",
+              "t": 0.5
+            },
+            "sel_small_in1": {
+              "side": "left",
+              "t": 0.7578947368421053
+            },
+            "sel_small_in0": {
+              "side": "left",
+              "t": 0.25263157894736843
+            },
+            "small_out0": {
+              "side": "bottom",
+              "t": 0.3333333333333333
+            },
+            "small_out1": {
+              "side": "bottom",
+              "t": 0.6666666666666666
+            },
+            "sel_large_in0": {
+              "side": "top",
+              "t": 0.2
+            },
+            "sel_large_in1": {
+              "side": "top",
+              "t": 0.4
+            },
+            "sel_large_in2": {
+              "side": "top",
+              "t": 0.6
+            },
+            "sel_large_in3": {
+              "side": "top",
+              "t": 0.8
+            },
+            "large_out0": {
+              "side": "bottom",
+              "t": 0.3333333333333333
+            },
+            "large_out1": {
+              "side": "bottom",
+              "t": 0.6666666666666666
+            }
+          }
+        }
+      },
+      {
+        "name": "Cold damping",
+        "routes": {
+          "sel_io_dac_a": "large_out0",
+          "sel_io_dac_b": "large_out1",
+          "sel_scope_ch0": "small_out0",
+          "sel_scope_ch1": "small_out1",
+          "sel_scope_ch2": "large_out0",
+          "sel_scope_ch3": "large_out1",
+          "sel_filt_in2": "small_out0",
+          "sel_filt_in3": "small_out1",
+          "sel_small_in0": "io_adc_a",
+          "sel_small_in1": "io_adc_b",
+          "sel_large_in0": "filt_out2",
+          "sel_large_in1": "filt_out3",
+          "sel_large_in2": "small_out0",
+          "sel_large_in3": "small_out1"
+        },
+        "layout": {
+          "centers": {
+            "asg": {
+              "x": 802.0588235294118,
+              "y": 101.47058823529412
+            },
+            "scope": {
+              "x": 326.7647058823529,
+              "y": 521.7647058823529
+            },
+            "filt0": {
+              "x": 264.4117647058824,
+              "y": 83.52941176470588
+            },
+            "filt1": {
+              "x": 386.7647058823529,
+              "y": 83.52941176470588
+            },
+            "filt2": {
+              "x": 557.3529411764707,
+              "y": 304.11764705882354
+            },
+            "filt3": {
+              "x": 668.5294117647059,
+              "y": 304.11764705882354
+            },
+            "lin": {
+              "x": 420.88235294117646,
+              "y": 168.52941176470588
+            },
+            "damper": {
+              "x": 515.8823529411765,
+              "y": 402.64705882352945
+            }
+          },
+          "ports": {
+            "asg_a": {
+              "side": "bottom",
+              "t": 0.3333333333333333
+            },
+            "asg_b": {
+              "side": "bottom",
+              "t": 0.6666666666666666
+            },
+            "sel_scope_ch0": {
+              "side": "top",
+              "t": 0.2
+            },
+            "sel_scope_ch1": {
+              "side": "top",
+              "t": 0.4
+            },
+            "sel_scope_ch2": {
+              "side": "top",
+              "t": 0.6
+            },
+            "sel_scope_ch3": {
+              "side": "top",
+              "t": 0.8
+            },
+            "sel_filt_in0": {
+              "side": "left",
+              "t": 0.5
+            },
+            "filt_out0": {
+              "side": "right",
+              "t": 0.5
+            },
+            "sel_filt_in1": {
+              "side": "left",
+              "t": 0.5
+            },
+            "filt_out1": {
+              "side": "right",
+              "t": 0.5
+            },
+            "filt_out2": {
+              "side": "bottom",
+              "t": 0.5
+            },
+            "sel_filt_in2": {
+              "side": "top",
+              "t": 0.5
+            },
+            "sel_filt_in3": {
+              "side": "top",
+              "t": 0.5
+            },
+            "filt_out3": {
+              "side": "bottom",
+              "t": 0.5
+            },
+            "sel_small_in1": {
+              "side": "left",
+              "t": 0.6666666666666666
+            },
+            "small_out1": {
+              "side": "bottom",
+              "t": 0.5847953216374269
+            },
+            "sel_small_in0": {
+              "side": "left",
+              "t": 0.3333333333333333
+            },
+            "small_out0": {
+              "side": "bottom",
+              "t": 0.3333333333333333
+            },
+            "sel_large_in2": {
+              "side": "top",
+              "t": 0.2
+            },
+            "sel_large_in3": {
+              "side": "top",
+              "t": 0.4
+            },
+            "sel_large_in0": {
+              "side": "top",
+              "t": 0.6
+            },
+            "large_out0": {
+              "side": "left",
+              "t": 0.25263157894736843
+            },
+            "sel_large_in1": {
+              "side": "top",
+              "t": 0.8
+            },
+            "large_out1": {
+              "side": "left",
+              "t": 0.6947368421052632
+            }
+          }
+        }
+      },
+      {
+        "name": "Orange",
+        "routes": {},
+        "layout": {
+          "centers": {
+            "filt1": {
+              "x": 480.88235294117646,
+              "y": 281.7647058823529
+            }
+          },
+          "ports": {}
+        }
+      },
+      {
+        "name": "Violet",
+        "routes": {},
+        "layout": {
+          "centers": {},
+          "ports": {}
+        }
+      },
+      {
+        "name": "Pink",
+        "routes": {},
+        "layout": {
+          "centers": {},
+          "ports": {}
+        }
+      }
+    ]
+  }
+}

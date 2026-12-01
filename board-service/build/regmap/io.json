@@ -1,0 +1,417 @@
+{
+  "module": "io",
+  "window": 6,
+  "id": {
+    "module_id": 3,
+    "version": {
+      "major": 0,
+      "minor": 2,
+      "patch": 0
+    }
+  },
+  "description": "ADC-in calibration + equalization filter (pre-router), DAC mixer (adder / subtractor / multiplier, bypassable) and saturation/narrowing (post-router, no calibration).",
+  "enums": {
+    "dac_op": {
+      "options": {
+        "bypass": 0,
+        "add": 1,
+        "sub": 2,
+        "multiply": 3
+      }
+    },
+    "dac_aux_source": {
+      "options": {
+        "router": 0,
+        "constant": 1
+      }
+    }
+  },
+  "registers": [
+    {
+      "name": "module_id",
+      "offset": 0,
+      "access": "RO",
+      "width": 32,
+      "reset": 3,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "description": "Fixed module-type identifier for 'io'.",
+      "fields": []
+    },
+    {
+      "name": "module_version",
+      "offset": 4,
+      "access": "RO",
+      "width": 32,
+      "reset": 512,
+      "signed": false,
+      "description": "Semantic version {major[31:16], minor[15:8], patch[7:0]}.",
+      "fields": [
+        {
+          "name": "major",
+          "bits": [
+            31,
+            16
+          ],
+          "description": "Major version",
+          "type": "number",
+          "format": "UQ16.0",
+          "signed": false
+        },
+        {
+          "name": "minor",
+          "bits": [
+            15,
+            8
+          ],
+          "description": "Minor version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        },
+        {
+          "name": "patch",
+          "bits": [
+            7,
+            0
+          ],
+          "description": "Patch version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "ctrl",
+      "offset": 256,
+      "access": "RW",
+      "width": 32,
+      "reset": 15,
+      "description": "Shared calibration/filter tap-select control for both ADC channels. Reset defaults to both channels fully raw (skip_calib and skip_filter both set) - software must explicitly load calibration values and clear these bits to enable calibrated/filtered output.",
+      "persist": true,
+      "signed": false,
+      "fields": [
+        {
+          "name": "skip_calib_a",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "Channel A: output raw 14-bit ADC data (sign-extended to 16-bit) instead of the calibrated/filtered pipeline, regardless of skip_filter_a - there is no calibration-skipped-but-still-filtered tap, since the filter's own input is the calibrated signal.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "skip_filter_a",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "Channel A: output the calibrated-but-unfiltered signal instead of the full calibration+filter pipeline (ignored if skip_calib_a is also set, which takes priority and gives raw output).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "skip_calib_b",
+          "bits": [
+            2,
+            2
+          ],
+          "description": "Channel B: same as skip_calib_a.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "skip_filter_b",
+          "bits": [
+            3,
+            3
+          ],
+          "description": "Channel B: same as skip_filter_a.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "dac_mode_a",
+      "offset": 288,
+      "access": "RW",
+      "width": 2,
+      "reset": 0,
+      "description": "DAC A mixer operation, applied to the main stream (the router's io_dac_a destination) and the aux operand (see dac_aux_src_a). bypass: DAC A = main, no mixer in the path, no extra latency (the default). add: main + aux, saturated to 16 bit, +1 clock. sub: main - aux, saturated, +1 clock. multiply: main * aux / 2^15 (aux is a signed Q1.15 factor, 0x7FFF = 1.0 - e.g. an ASG envelope), saturated, +3 clocks. Not persisted: the output always comes up in bypass. Note multiply with an aux input that routes nothing (0) mutes the output.",
+      "persist": false,
+      "type": "select",
+      "enum": "dac_op",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dac_aux_src_a",
+      "offset": 292,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "DAC A mixer aux operand: router = the stream the router sends to io_dac_a_aux (0 when nothing is routed there), constant = the dac_const_a register.",
+      "persist": false,
+      "type": "select",
+      "enum": "dac_aux_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dac_const_a",
+      "offset": 296,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "DAC A mixer constant operand, signed, same scale as the stream (0x7FFF = full scale; for multiply: Q1.15 factor, 0x7FFF = 1.0). Used when dac_aux_src_a = constant.",
+      "persist": true,
+      "type": "number",
+      "format": "Q16.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "dac_mode_b",
+      "offset": 304,
+      "access": "RW",
+      "width": 2,
+      "reset": 0,
+      "description": "DAC B mixer operation, same as dac_mode_a (aux stream from the router's io_dac_b_aux destination).",
+      "persist": false,
+      "type": "select",
+      "enum": "dac_op",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dac_aux_src_b",
+      "offset": 308,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "DAC B mixer aux operand, same as dac_aux_src_a.",
+      "persist": false,
+      "type": "select",
+      "enum": "dac_aux_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dac_const_b",
+      "offset": 312,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "DAC B mixer constant operand, same format as dac_const_a.",
+      "persist": true,
+      "type": "number",
+      "format": "Q16.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "dac_status",
+      "offset": 320,
+      "access": "RO",
+      "width": 2,
+      "reset": 0,
+      "description": "Sticky DAC mixer flags, cleared by dac_clear. Set when the add / sub / multiply result had to be clipped to 16 bit.",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "sat_a",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "The DAC A mixer result was saturated.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "sat_b",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "The DAC B mixer result was saturated.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "dac_clear",
+      "offset": 324,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Software pulse: write 1 to clear the sticky dac_status flags. Self-clearing.",
+      "persist": false,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "gain_a",
+      "offset": 512,
+      "access": "RW",
+      "width": 16,
+      "reset": 32768,
+      "description": "Channel A calibration gain, unsigned Q1.15 fixed-point (0x8000 = 1.0 = no effect).",
+      "persist": true,
+      "type": "number",
+      "format": "UQ1.15",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "offset_a",
+      "offset": 516,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Channel A calibration offset, signed, same scale as the raw ADC sample (0 = no effect). Applied as (sample - offset) * gain, matching osc_calib.v's own order of operations.",
+      "persist": true,
+      "type": "number",
+      "format": "Q16.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "aa_a",
+      "offset": 520,
+      "access": "RW",
+      "width": 18,
+      "reset": 0,
+      "description": "Channel A equalization filter coefficient AA (FIR stage). No single 'no effect' combination exists for aa/bb/kk/pp together (e.g. aa=0 alone makes the first IIR stage an integrator, not a pass-through) - use skip_filter_a (or skip_calib_a) for a true no-op instead of relying on coefficient defaults.",
+      "persist": true,
+      "type": "number",
+      "format": "Q18.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "bb_a",
+      "offset": 524,
+      "access": "RW",
+      "width": 25,
+      "reset": 0,
+      "description": "Channel A equalization filter coefficient BB (FIR stage).",
+      "persist": true,
+      "type": "number",
+      "format": "Q25.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "kk_a",
+      "offset": 528,
+      "access": "RW",
+      "width": 25,
+      "reset": 16777215,
+      "description": "Channel A equalization filter coefficient KK (final scale stage). Reset value matches osc_top.v's own vendor default.",
+      "persist": true,
+      "type": "number",
+      "format": "Q25.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "pp_a",
+      "offset": 532,
+      "access": "RW",
+      "width": 25,
+      "reset": 0,
+      "description": "Channel A equalization filter coefficient PP (second IIR stage).",
+      "persist": true,
+      "type": "number",
+      "format": "Q25.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "gain_b",
+      "offset": 768,
+      "access": "RW",
+      "width": 16,
+      "reset": 32768,
+      "description": "Channel B calibration gain - same format as gain_a.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ1.15",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "offset_b",
+      "offset": 772,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Channel B calibration offset - same format as offset_a.",
+      "persist": true,
+      "type": "number",
+      "format": "Q16.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "aa_b",
+      "offset": 776,
+      "access": "RW",
+      "width": 18,
+      "reset": 0,
+      "description": "Channel B equalization filter coefficient AA.",
+      "persist": true,
+      "type": "number",
+      "format": "Q18.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "bb_b",
+      "offset": 780,
+      "access": "RW",
+      "width": 25,
+      "reset": 0,
+      "description": "Channel B equalization filter coefficient BB.",
+      "persist": true,
+      "type": "number",
+      "format": "Q25.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "kk_b",
+      "offset": 784,
+      "access": "RW",
+      "width": 25,
+      "reset": 16777215,
+      "description": "Channel B equalization filter coefficient KK.",
+      "persist": true,
+      "type": "number",
+      "format": "Q25.0",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "pp_b",
+      "offset": 788,
+      "access": "RW",
+      "width": 25,
+      "reset": 0,
+      "description": "Channel B equalization filter coefficient PP.",
+      "persist": true,
+      "type": "number",
+      "format": "Q25.0",
+      "signed": true,
+      "fields": []
+    }
+  ]
+}

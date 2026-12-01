@@ -1,0 +1,969 @@
+{
+  "module": "oscilloscope",
+  "window": 1,
+  "id": {
+    "module_id": 2,
+    "version": {
+      "major": 0,
+      "minor": 5,
+      "patch": 0
+    }
+  },
+  "description": "Recorder core - shared trigger, decimation and per-channel DMA buffer management for 4 acquisition channels (ch0/ch1 with divider-based averaging, ch2/ch3 without). Calibration/filtering happens pre-router (IO module / filter bank).",
+  "enums": {},
+  "registers": [
+    {
+      "name": "module_id",
+      "offset": 0,
+      "access": "RO",
+      "width": 32,
+      "reset": 2,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "description": "Fixed module-type identifier for 'oscilloscope'.",
+      "fields": []
+    },
+    {
+      "name": "module_version",
+      "offset": 4,
+      "access": "RO",
+      "width": 32,
+      "reset": 1280,
+      "signed": false,
+      "description": "Semantic version {major[31:16], minor[15:8], patch[7:0]}.",
+      "fields": [
+        {
+          "name": "major",
+          "bits": [
+            31,
+            16
+          ],
+          "description": "Major version",
+          "type": "number",
+          "format": "UQ16.0",
+          "signed": false
+        },
+        {
+          "name": "minor",
+          "bits": [
+            15,
+            8
+          ],
+          "description": "Minor version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        },
+        {
+          "name": "patch",
+          "bits": [
+            7,
+            0
+          ],
+          "description": "Patch version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "acq_ctrl",
+      "offset": 256,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Acquisition command pulses, broadcast to all channels, self-clearing (read back 0). Arming is software-only.",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "reset",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "Reset the acquire/trigger/decimator state of every channel.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "arm",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "Arm every channel: wait for the shared trigger, then capture trig_post_samp samples (or stream until stop).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "stop",
+          "bits": [
+            2,
+            2
+          ],
+          "description": "Stop the acquisition on every channel.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "sw_trig",
+      "offset": 260,
+      "access": "RW",
+      "width": 1,
+      "reset": 0,
+      "description": "Software-trigger pulse: write 1 to publish a one-cycle pulse onto this module's dedicated shared-trigger-bus bit (bit [7]). Self-clearing, strictly one clk_adc cycle. It fires the acquisition only if trig_mask includes bit 7.",
+      "persist": false,
+      "type": "bool",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "trig_mask",
+      "offset": 264,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "THE shared trigger source: bitmask of shared-trigger-bus sources whose OR fires the trigger of every channel (ends the wait-for-trigger state). Bits [3:0] are the channels' own level comparators, bit 7 is sw_trig.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ16.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "trig_bus_latch",
+      "offset": 268,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Sticky per-bit OR-latch of the raw 16-bit shared trigger bus: each bit latches to 1 the instant that source is seen pulsed and holds until cleared. Write 0 to clear (a same-cycle pulse is still captured).",
+      "persist": false,
+      "type": "number",
+      "format": "UQ16.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "trig_post_samp",
+      "offset": 272,
+      "access": "RW",
+      "width": 24,
+      "reset": 0,
+      "description": "Post-trigger sample count MINUS ONE (normal mode): write N-1 to capture N samples (the hardware compares against this value directly, without a subtractor). 24 bits - a capture is bounded by the 24-bit dma_buf_size.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ24.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dec_factor",
+      "offset": 276,
+      "access": "RW",
+      "width": 17,
+      "reset": 0,
+      "description": "Decimation factor (up to 131071), shared by all channels.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ17.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "acq_cfg",
+      "offset": 280,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Acquisition configuration shared by all channels.",
+      "persist": true,
+      "signed": false,
+      "fields": [
+        {
+          "name": "avg_en",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "Enable averaging during decimation (ch0/ch1 divider only; ch2/ch3 always skip).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "shift_8bit",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "Pack acquired samples as 8-bit instead of 16-bit.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "stream_mode",
+          "bits": [
+            2,
+            2
+          ],
+          "description": "DMA streaming mode instead of normal (trigger + post-samples) mode.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "chan_ctrl",
+      "offset": 284,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Per-channel flags, one bit per channel per group.",
+      "persist": true,
+      "signed": false,
+      "fields": [
+        {
+          "name": "en_ch0",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "Channel 0: DMA writes enabled (a channel with this clear never leaves its DMA controller's IDLE state, whatever is in its dma_dst_addr registers).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "en_ch1",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "Channel 1: DMA writes enabled (a channel with this clear never leaves its DMA controller's IDLE state, whatever is in its dma_dst_addr registers).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "en_ch2",
+          "bits": [
+            2,
+            2
+          ],
+          "description": "Channel 2: DMA writes enabled (a channel with this clear never leaves its DMA controller's IDLE state, whatever is in its dma_dst_addr registers).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "en_ch3",
+          "bits": [
+            3,
+            3
+          ],
+          "description": "Channel 3: DMA writes enabled (a channel with this clear never leaves its DMA controller's IDLE state, whatever is in its dma_dst_addr registers).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "ramp_ch0",
+          "bits": [
+            4,
+            4
+          ],
+          "description": "Channel 0: feed the (single, shared) free-running ramp into the decimator instead of the router stream (self-test).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "ramp_ch1",
+          "bits": [
+            5,
+            5
+          ],
+          "description": "Channel 1: feed the (single, shared) free-running ramp into the decimator instead of the router stream (self-test).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "ramp_ch2",
+          "bits": [
+            6,
+            6
+          ],
+          "description": "Channel 2: feed the (single, shared) free-running ramp into the decimator instead of the router stream (self-test).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "ramp_ch3",
+          "bits": [
+            7,
+            7
+          ],
+          "description": "Channel 3: feed the (single, shared) free-running ramp into the decimator instead of the router stream (self-test).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "trig_edge_ch0",
+          "bits": [
+            8,
+            8
+          ],
+          "description": "Channel 0: edge select of this channel's own level comparator (published onto the shared trigger bus).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "trig_edge_ch1",
+          "bits": [
+            9,
+            9
+          ],
+          "description": "Channel 1: edge select of this channel's own level comparator (published onto the shared trigger bus).",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "acq_sts",
+      "offset": 288,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Per-channel acquire-FSM status.",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "start_ch0",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "Channel 0: armed / acquisition running.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "trig_ch0",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "Channel 0: the trigger has been seen.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "start_ch1",
+          "bits": [
+            2,
+            2
+          ],
+          "description": "Channel 1: armed / acquisition running.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "trig_ch1",
+          "bits": [
+            3,
+            3
+          ],
+          "description": "Channel 1: the trigger has been seen.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "start_ch2",
+          "bits": [
+            4,
+            4
+          ],
+          "description": "Channel 2: armed / acquisition running.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "trig_ch2",
+          "bits": [
+            5,
+            5
+          ],
+          "description": "Channel 2: the trigger has been seen.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "start_ch3",
+          "bits": [
+            6,
+            6
+          ],
+          "description": "Channel 3: armed / acquisition running.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "trig_ch3",
+          "bits": [
+            7,
+            7
+          ],
+          "description": "Channel 3: the trigger has been seen.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "dma_buf_size",
+      "offset": 292,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "DMA ping-pong buffer size in bytes (all channels).",
+      "persist": true,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dma_ctrl",
+      "offset": 296,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "DMA command pulses, broadcast to all channels, self-clearing (read back 0).",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "start",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "Start the DMA (gated per channel by chan_ctrl.en_chN).",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "reset",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "Reset the DMA controllers' states and flags.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "dma_ack",
+      "offset": 300,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Per-channel DMA acknowledge pulses, self-clearing (read back 0). One bit per channel per group.",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "intr_ch0",
+          "bits": [
+            0,
+            0
+          ],
+          "description": "Channel 0: acknowledge the interrupt.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "intr_ch1",
+          "bits": [
+            1,
+            1
+          ],
+          "description": "Channel 1: acknowledge the interrupt.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "intr_ch2",
+          "bits": [
+            2,
+            2
+          ],
+          "description": "Channel 2: acknowledge the interrupt.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "intr_ch3",
+          "bits": [
+            3,
+            3
+          ],
+          "description": "Channel 3: acknowledge the interrupt.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "buf1_ch0",
+          "bits": [
+            4,
+            4
+          ],
+          "description": "Channel 0: acknowledge buffer 1.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "buf1_ch1",
+          "bits": [
+            5,
+            5
+          ],
+          "description": "Channel 1: acknowledge buffer 1.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "buf1_ch2",
+          "bits": [
+            6,
+            6
+          ],
+          "description": "Channel 2: acknowledge buffer 1.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "buf1_ch3",
+          "bits": [
+            7,
+            7
+          ],
+          "description": "Channel 3: acknowledge buffer 1.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "buf2_ch0",
+          "bits": [
+            8,
+            8
+          ],
+          "description": "Channel 0: acknowledge buffer 2.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "buf2_ch1",
+          "bits": [
+            9,
+            9
+          ],
+          "description": "Channel 1: acknowledge buffer 2.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "buf2_ch2",
+          "bits": [
+            10,
+            10
+          ],
+          "description": "Channel 2: acknowledge buffer 2.",
+          "type": "bool",
+          "signed": false
+        },
+        {
+          "name": "buf2_ch3",
+          "bits": [
+            11,
+            11
+          ],
+          "description": "Channel 3: acknowledge buffer 2.",
+          "type": "bool",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "dma_sts",
+      "offset": 304,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Per-channel DMA status, 5 bits per channel: [0] buffer 1 full, [1] buffer 2 full, [2] buffer 1 overflow, [3] buffer 2 overflow, [4] currently selected buffer.",
+      "persist": false,
+      "signed": false,
+      "fields": [
+        {
+          "name": "ch0",
+          "bits": [
+            4,
+            0
+          ],
+          "description": "Channel 0 DMA status bits.",
+          "type": "number",
+          "format": "UQ5.0",
+          "signed": false
+        },
+        {
+          "name": "ch1",
+          "bits": [
+            9,
+            5
+          ],
+          "description": "Channel 1 DMA status bits.",
+          "type": "number",
+          "format": "UQ5.0",
+          "signed": false
+        },
+        {
+          "name": "ch2",
+          "bits": [
+            14,
+            10
+          ],
+          "description": "Channel 2 DMA status bits.",
+          "type": "number",
+          "format": "UQ5.0",
+          "signed": false
+        },
+        {
+          "name": "ch3",
+          "bits": [
+            19,
+            15
+          ],
+          "description": "Channel 3 DMA status bits.",
+          "type": "number",
+          "format": "UQ5.0",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "dma_dst_addr1_ch0",
+      "offset": 512,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 0: physical DDR destination address for DMA buffer 1.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dma_dst_addr2_ch0",
+      "offset": 516,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 0: physical DDR destination address for DMA buffer 2.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "buf1_lost_samp_cnt_ch0",
+      "offset": 520,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 0: samples dropped while buffer 1 was full and unacknowledged.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "buf2_lost_samp_cnt_ch0",
+      "offset": 524,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 0: samples dropped while buffer 2 was full and unacknowledged.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "curr_wp_ch0",
+      "offset": 528,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 0: current DMA write-pointer address.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "trig_low_level_ch0",
+      "offset": 532,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Channel 0: low threshold of this channel's own level comparator, signed Q1.15.",
+      "persist": true,
+      "type": "number",
+      "format": "Q1.15",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "trig_high_level_ch0",
+      "offset": 536,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Channel 0: high threshold of this channel's own level comparator, signed Q1.15.",
+      "persist": true,
+      "type": "number",
+      "format": "Q1.15",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "dma_dst_addr1_ch1",
+      "offset": 544,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 1: physical DDR destination address for DMA buffer 1.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dma_dst_addr2_ch1",
+      "offset": 548,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 1: physical DDR destination address for DMA buffer 2.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "buf1_lost_samp_cnt_ch1",
+      "offset": 552,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 1: samples dropped while buffer 1 was full and unacknowledged.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "buf2_lost_samp_cnt_ch1",
+      "offset": 556,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 1: samples dropped while buffer 2 was full and unacknowledged.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "curr_wp_ch1",
+      "offset": 560,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 1: current DMA write-pointer address.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "trig_low_level_ch1",
+      "offset": 564,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Channel 1: low threshold of this channel's own level comparator, signed Q1.15.",
+      "persist": true,
+      "type": "number",
+      "format": "Q1.15",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "trig_high_level_ch1",
+      "offset": 568,
+      "access": "RW",
+      "width": 16,
+      "reset": 0,
+      "description": "Channel 1: high threshold of this channel's own level comparator, signed Q1.15.",
+      "persist": true,
+      "type": "number",
+      "format": "Q1.15",
+      "signed": true,
+      "fields": []
+    },
+    {
+      "name": "dma_dst_addr1_ch2",
+      "offset": 576,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 2: physical DDR destination address for DMA buffer 1.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dma_dst_addr2_ch2",
+      "offset": 580,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 2: physical DDR destination address for DMA buffer 2.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "buf1_lost_samp_cnt_ch2",
+      "offset": 584,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 2: samples dropped while buffer 1 was full and unacknowledged.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "buf2_lost_samp_cnt_ch2",
+      "offset": 588,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 2: samples dropped while buffer 2 was full and unacknowledged.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "curr_wp_ch2",
+      "offset": 592,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 2: current DMA write-pointer address.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dma_dst_addr1_ch3",
+      "offset": 608,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 3: physical DDR destination address for DMA buffer 1.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "dma_dst_addr2_ch3",
+      "offset": 612,
+      "access": "RW",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 3: physical DDR destination address for DMA buffer 2.",
+      "persist": true,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "buf1_lost_samp_cnt_ch3",
+      "offset": 616,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 3: samples dropped while buffer 1 was full and unacknowledged.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "buf2_lost_samp_cnt_ch3",
+      "offset": 620,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 3: samples dropped while buffer 2 was full and unacknowledged.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "curr_wp_ch3",
+      "offset": 624,
+      "access": "RO",
+      "width": 32,
+      "reset": 0,
+      "description": "Channel 3: current DMA write-pointer address.",
+      "persist": false,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "fields": []
+    }
+  ]
+}

@@ -1,0 +1,324 @@
+{
+  "module": "router",
+  "window": 3,
+  "id": {
+    "module_id": 4,
+    "version": {
+      "major": 0,
+      "minor": 15,
+      "patch": 0
+    }
+  },
+  "description": "Per-destination source-select MUX crossbar - routes ASG/IO/filter-bank/tile AXI-Stream outputs to IO's DAC inputs, the filter bank's own inputs, the oscilloscope's 4 acquisition channels, and the inputs of the small and large tiles, plus a second (aux) destination per DAC channel for the DAC mixer in the IO module.",
+  "enums": {
+    "router_source": {
+      "options": {
+        "none": 0,
+        "asg_a": 1,
+        "asg_b": 2,
+        "io_adc_a": 3,
+        "io_adc_b": 4,
+        "filt_out0": 5,
+        "filt_out1": 6,
+        "small_out0": 7,
+        "small_out1": 8,
+        "large_out0": 9,
+        "large_out1": 10,
+        "filt_out2": 11,
+        "filt_out3": 12
+      }
+    }
+  },
+  "registers": [
+    {
+      "name": "module_id",
+      "offset": 0,
+      "access": "RO",
+      "width": 32,
+      "reset": 4,
+      "type": "number",
+      "format": "UQ32.0",
+      "signed": false,
+      "description": "Fixed module-type identifier for 'router'.",
+      "fields": []
+    },
+    {
+      "name": "module_version",
+      "offset": 4,
+      "access": "RO",
+      "width": 32,
+      "reset": 3840,
+      "signed": false,
+      "description": "Semantic version {major[31:16], minor[15:8], patch[7:0]}.",
+      "fields": [
+        {
+          "name": "major",
+          "bits": [
+            31,
+            16
+          ],
+          "description": "Major version",
+          "type": "number",
+          "format": "UQ16.0",
+          "signed": false
+        },
+        {
+          "name": "minor",
+          "bits": [
+            15,
+            8
+          ],
+          "description": "Minor version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        },
+        {
+          "name": "patch",
+          "bits": [
+            7,
+            0
+          ],
+          "description": "Patch version",
+          "type": "number",
+          "format": "UQ8.0",
+          "signed": false
+        }
+      ]
+    },
+    {
+      "name": "sel_io_dac_a",
+      "offset": 256,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding IO's DAC-A input. See this file's header comment for the shared source enum. Reset default 0 (none) - DAC-A outputs silence until explicitly routed.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_io_dac_b",
+      "offset": 260,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding IO's DAC-B input. Same enum/reset default as sel_io_dac_a.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_filt_in0",
+      "offset": 264,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding the filter bank's channel 0 input. Same enum/reset default as sel_io_dac_a.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_filt_in1",
+      "offset": 268,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding the filter bank's channel 1 input. Same enum/reset default as sel_io_dac_a.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_scope_ch0",
+      "offset": 272,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding rp_oscilloscope's acquisition channel 0 (s_axis_in0). Same enum/reset default and 16-bit AXI4-Stream shape as sel_io_dac_a/sel_filt_in0. Channel 0 keeps the full divider-based averaging decimator (osc_decimator.v's own ENABLE_DIVIDER=1).",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_scope_ch1",
+      "offset": 276,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding rp_oscilloscope's acquisition channel 1 (s_axis_in1). Same format as sel_scope_ch0 - also keeps the full divider (ENABLE_DIVIDER=1).",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_small_in0",
+      "offset": 280,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding input 0 of the small tile (cold damping: the linearizer's x). Same enum/reset default as sel_io_dac_a.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_small_in1",
+      "offset": 284,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding input 1 of the small tile (cold damping: the linearizer's y). Same enum/reset default as sel_io_dac_a.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_large_in0",
+      "offset": 288,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding input 0 of the large tile (cold damping: the damper's vx, velocity-like). Same enum/reset default as sel_io_dac_a.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_large_in1",
+      "offset": 292,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding input 1 of the large tile (cold damping: the damper's vy, velocity-like). Same enum/reset default as sel_io_dac_a.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_filt_in2",
+      "offset": 296,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding the filter bank's channel 2 input (fixed moving-average). Same enum/reset default as sel_io_dac_a.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_filt_in3",
+      "offset": 300,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding the filter bank's channel 3 input (fixed moving-average). Same enum/reset default as sel_io_dac_a.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_scope_ch2",
+      "offset": 304,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding rp_oscilloscope's acquisition channel 2 (s_axis_in2). Same format as sel_scope_ch0, but channel 2 has NO divider-based averaging (osc_decimator.v's own ENABLE_DIVIDER=0 for this channel - see rp_oscilloscope.sv).",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_scope_ch3",
+      "offset": 308,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding rp_oscilloscope's acquisition channel 3 (s_axis_in3). Same format as sel_scope_ch0/sel_scope_ch2 - also no divider-based averaging (ENABLE_DIVIDER=0).",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_large_in2",
+      "offset": 312,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding input 2 of the large tile (cold damping: the damper's px, position). Same enum/reset default as sel_io_dac_a.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_large_in3",
+      "offset": 316,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding input 3 of the large tile (cold damping: the damper's py, position). Same enum/reset default as sel_io_dac_a.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_io_dac_a_aux",
+      "offset": 320,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding the aux operand of IO's DAC-A mixer (dac_mix: add / sub / multiply with the main stream of sel_io_dac_a; unused while io.dac_mode_a = bypass). Same enum/reset default as sel_io_dac_a.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    },
+    {
+      "name": "sel_io_dac_b_aux",
+      "offset": 324,
+      "access": "RW",
+      "width": 8,
+      "reset": 0,
+      "description": "Source feeding the aux operand of IO's DAC-B mixer. Same enum/reset default as sel_io_dac_a_aux.",
+      "persist": true,
+      "type": "select",
+      "enum": "router_source",
+      "signed": false,
+      "fields": []
+    }
+  ]
+}
